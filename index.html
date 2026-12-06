@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山海倖存者 V0.5</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin:0; overflow:hidden; background:#090f18; color:#f7efd8; font-family:"Microsoft JhengHei",system-ui,sans-serif; }
+    canvas { display:block; width:100vw; height:100vh; image-rendering:pixelated; }
+    #ui { position:fixed; inset:0; pointer-events:none; }
+    .panel { position:absolute; pointer-events:auto; background:rgba(12,22,28,.92); border:2px solid #c6a75a; box-shadow:0 8px 30px #0009; }
+    #hud { left:18px; top:14px; width:min(330px,calc(100vw - 36px)); padding:10px 12px; border-radius:8px; }
+    .bar { height:12px; background:#3a3030; border:1px solid #777; margin:5px 0; overflow:hidden; }
+    .bar>i { display:block; height:100%; width:100%; transition:width .08s; }
+    #hp { background:#b93b3b; } #mp { background:#3b79b9; } #xp { background:#b79a35; }
+    #bossbar { left:50%; transform:translateX(-50%); top:12px; width:min(520px,60vw); display:none; text-align:center; padding:7px 12px; }
+    #bossbar .bar { height:16px; } #bossbar i { background:#7c1f1f; }
+    #skills { left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:8px; }
+    .skill { width:82px; height:82px; position:relative; border:2px solid #c6a75a; border-radius:8px; background:#17232c; text-align:center; padding:8px 4px; pointer-events:auto; }
+    .skill b { display:block; font-size:13px; } .skill span { position:absolute; right:5px; bottom:3px; font-size:11px; }
+    .skill.ready { box-shadow:0 0 14px #e1c26c55; } .skill.big { border-color:#e46155; }
+    #cards { left:50%; top:50%; transform:translate(-50%,-50%); min-width:min(760px,92vw); padding:24px; display:none; text-align:center; }
+    .cards { display:flex; justify-content:center; gap:14px; margin-top:18px; }
+    .card { width:210px; min-height:180px; border-radius:10px; border:3px solid #c8c8c8; background:#26343a; padding:16px 12px; cursor:pointer; pointer-events:auto; }
+    .card h3 { margin:8px 0; } .card p { font-size:13px; line-height:1.5; }
+    #lobby { left:50%; top:50%; transform:translate(-50%,-50%); width:min(860px,94vw); max-height:92vh; overflow:auto; padding:22px; }
+    #lobby h1 { text-align:center; color:#e5c870; margin:4px 0 16px; }
+    .layout { display:grid; grid-template-columns:220px 1fr 1fr; gap:14px; }
+    .box { border:1px solid #657c75; background:#101923; padding:12px; min-height:130px; }
+    button { background:#b18b38; color:#fff9e5; border:1px solid #e2c26b; border-radius:6px; padding:8px 11px; margin:3px; cursor:pointer; pointer-events:auto; }
+    button:hover { filter:brightness(1.15); } button:disabled { filter:grayscale(.8); opacity:.55; cursor:not-allowed; }
+    .tabs { text-align:center; margin:8px 0 12px; }
+    .hidden { display:none !important; }
+    #floating { position:absolute; left:50%; bottom:115px; transform:translateX(-50%); text-align:center; color:#e9d793; }
+    #result { left:50%; top:50%; transform:translate(-50%,-50%); width:min(620px,92vw); padding:24px; display:none; text-align:center; }
+    #drawer { left:14px; top:210px; width:300px; padding:10px; display:none; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui">
+    <div id="hud" class="panel"><div>孫悟空　Lv.<span id="runLevel">1</span></div><div>HP <span id="hpText"></span><div class="bar"><i id="hp"></i></div></div><div>MP <span id="mpText"></span><div class="bar"><i id="mp"></i></div></div><div>經驗 <span id="xpText"></span><div class="bar"><i id="xp"></i></div></div><div>金錢 <b id="money">0</b>　擊殺 <b id="kills">0</b>　時間 <b id="time">05:00</b></div></div>
+    <div id="bossbar" class="panel"><b id="bossName">黑熊王</b><div class="bar"><i id="bossHp"></i></div></div>
+    <div id="skills"></div>
+    <div id="floating"></div>
+    <div id="cards" class="panel"><h2>選擇一張升級卡</h2><div id="cardList" class="cards"></div></div>
+    <div id="drawer" class="panel"><b>金錢抽卡</b><div>費用：<span id="drawCost">25</span>　次數：<span id="drawCount">0</span></div><button id="drawBtn">抽取強化</button><div id="drawInfo"></div></div>
+    <div id="lobby" class="panel">
+      <h1>山海倖存者 V0.5</h1>
+      <div class="tabs"><button id="startBtn">開始花果山戰鬥</button><button id="resetBtn">重置存檔</button></div>
+      <div class="layout"><div class="box"><h3>孫悟空</h3><div>永久等級：<b id="permLevel">1</b></div><div>經驗：<span id="permXp"></span></div><div>天賦點：<b id="talentPoints">0</b></div><div>技能點：<b id="skillPoints">0</b></div><hr><div id="talents"></div></div><div class="box"><h3>永久技能樹</h3><div id="permSkills"></div></div><div class="box"><h3>戰鬥屬性</h3><div id="stats"></div><h3>裝備與倉庫</h3><div id="inventory"></div></div></div>
+    </div>
+    <div id="result" class="panel"><h2 id="resultTitle">結算</h2><div id="resultText"></div><button id="backBtn">返回大廳</button></div>
+  </div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
